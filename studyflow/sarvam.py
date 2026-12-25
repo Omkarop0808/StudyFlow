@@ -68,6 +68,10 @@ def status() -> dict[str, Any]:
             "tts": settings.sarvam_tts_model,
             "stt": settings.sarvam_stt_model,
             "translate": settings.sarvam_translate_model,
+            "prism": "sarvam-prism",
+            "document_ai": "doc-ai/v1",
+            "token_factory": "v2/chat/completions",
+            "dictate": settings.sarvam_stt_model,
         },
         "languages": [
             {"id": code, "label": info["label"], "native": info["native"], "bcp47": info["bcp47"]}
@@ -297,3 +301,115 @@ def translate(
         "target_language_code": target_code,
         "model": chosen_model,
     }
+
+
+def prism_verify_grounding(
+    answer: str,
+    excerpt: str,
+    model: str = "sarvam-prism",
+) -> dict[str, Any]:
+    """Use Sarvam Prism Decisions API (`POST /v2/systemone`) to score whether an answer
+    is truly supported by its cited course excerpt (returns yes/no decision & probabilities).
+    """
+    if not answer.strip() or not excerpt.strip():
+        raise SarvamError("both answer and excerpt are required for grounding verification")
+    payload: dict[str, Any] = {
+        "model": model,
+        "question": "Is the tutor answer fully supported by the course excerpt below?",
+        "options": ["yes", "no"],
+        "context": f"Course excerpt:\n{excerpt[:3000]}\n\nTutor answer:\n{answer[:1500]}",
+    }
+    try:
+        with httpx.Client(timeout=30) as client:
+            response = client.post(
+                f"{settings.sarvam_api_base.rstrip('/')}/v2/systemone",
+                headers=_headers(),
+                json=payload,
+            )
+    except httpx.HTTPError as error:
+        raise SarvamError(f"Sarvam Prism network error: {type(error).__name__}") from error
+    if response.status_code != 200:
+        raise SarvamError(f"Sarvam Prism failed: HTTP {response.status_code} {response.text[:240]}")
+    body = response.json()
+    return {"model": model, "decision": body.get("decision") or body.get("answer"), "raw": body}
+
+
+def token_factory_chat(
+    messages: list[dict[str, Any]],
+    model: str = "sarvam-105b",
+    temperature: float = 0.2,
+    max_tokens: int = 800,
+) -> dict[str, Any]:
+    """Call Sarvam Token Factory (`POST /v2/chat/completions`) for open-weight LLM fallback."""
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    try:
+        with httpx.Client(timeout=90) as client:
+            response = client.post(
+                f"{settings.sarvam_api_base.rstrip('/')}/v2/chat/completions",
+                headers=_headers(),
+                json=payload,
+            )
+    except httpx.HTTPError as error:
+        raise SarvamError(f"Token Factory network error: {type(error).__name__}") from error
+    if response.status_code != 200:
+        raise SarvamError(f"Token Factory failed: HTTP {response.status_code} {response.text[:240]}")
+    body = response.json()
+    text = ((body.get("choices") or [{}])[0].get("message") or {}).get("content", "")
+    return {"model": model, "text": text, "usage": body.get("usage") or {}}
+
+
+def document_ai_create_upload(filename: str, content_type: str = "application/pdf") -> dict[str, Any]:
+    """Create an async upload job on Sarvam Document AI (`POST /doc-ai/v1/job/upload`)."""
+    try:
+        with httpx.Client(timeout=60) as client:
+            response = client.post(
+                f"{settings.sarvam_api_base.rstrip('/')}/doc-ai/v1/job/upload",
+                headers=_headers(),
+                json={"filename": filename, "content_type": content_type},
+            )
+    except httpx.HTTPError as error:
+        raise SarvamError(f"Document AI network error: {type(error).__name__}") from error
+    if response.status_code not in (200, 201):
+        raise SarvamError(f"Document AI upload failed: HTTP {response.status_code} {response.text[:240]}")
+    return response.json()
+
+
+def document_ai_job_status(job_id: str) -> dict[str, Any]:
+    """Check status of a Sarvam Document AI parse job (`GET /doc-ai/v1/job/{job_id}/status`)."""
+    try:
+        with httpx.Client(timeout=30) as client:
+            response = client.get(
+                f"{settings.sarvam_api_base.rstrip('/')}/doc-ai/v1/job/{job_id}/status",
+                headers=_headers(json_content=False),
+            )
+    except httpx.HTTPError as error:
+        raise SarvamError(f"Document AI status error: {type(error).__name__}") from error
+    if response.status_code != 200:
+        raise SarvamError(f"Document AI status failed: HTTP {response.status_code} {response.text[:240]}")
+    return response.json()
+
+
+def dictate_notes(
+    audio_bytes: bytes,
+    filename: str = "notes.webm",
+    content_type: str = "audio/webm",
+    language_code: str = "unknown",
+) -> dict[str, Any]:
+    """Dictate spoken study notes or lecture audio into clean punctuated text."""
+    result = stt(
+        audio_bytes,
+        filename=filename,
+        content_type=content_type,
+        language_code=language_code,
+        mode="transcribe",
+    )
+    cleaned = re.sub(r"\s+", " ", result["transcript"]).strip()
+    if cleaned and cleaned[-1] not in ".?!।":
+        cleaned += "."
+    return {**result, "notes": cleaned, "feature": "dictate"}
+
