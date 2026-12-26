@@ -1,18 +1,49 @@
 # StudyFlow
 
-**A multilingual, source-grounded study companion powered by Sarvam AI — built for the Sarvam Year-End Hackathon 2026 (Resolution 04: Learn a New Skill).**
+**A multilingual, source-grounded study companion powered by 8 Sarvam AI products — built for the Sarvam Year-End Hackathon 2026 (Resolution 04: Learn a New Skill).**
 
-StudyFlow turns a course's textbook, slide decks, and lecture videos into an adaptive tutor and 2-minute narrated lesson films in **12 Indian languages**. Every sentence carries a citation that opens the exact textbook page, slide, or lecture second.
+StudyFlow turns a course's textbook, slide decks, and lecture videos into an adaptive tutor and 2-minute narrated lesson films in **12 Indian languages** (`en`, `hi`, `hinglish`, `mr`, `ta`, `te`, `kn`, `bn`, `gu`, `ml`, `pa`, `od`). Every sentence carries a citation that opens the exact textbook page, slide, or lecture second.
 
-### Sarvam AI Integration
-- **`sarvam-105b` / `sarvam-105b-conversations`** — grounded tutoring, reasoning, and lesson scripting via `api-subscription-key` (`studyflow/llm.py`, `studyflow/config.py`).
-- **`bulbul:v4-flash` (fallback `bulbul:v3`)** — natural Indian-language narration for Tutor read-aloud and lesson films, with local WAV caching (`studyflow/sarvam.py`, `studyflow/lesson/voice.py`).
-- **`saaras:v4`** — live microphone speech-to-text for code-mixed Indian-language doubts (`POST /api/sarvam/stt`).
-- **`mayura:v1` / `sarvam-translate:v1`** — formula-preserving translation across 12 languages (`en`, `hi`, `hinglish`, `mr`, `ta`, `te`, `kn`, `bn`, `gu`, `ml`, `pa`, `od`).
+### Sarvam AI Integration (8 Products)
+| Product | Model / Endpoint | Role in StudyFlow | Where |
+|---|---|---|---|
+| **Sarvam 105B** | `sarvam-105b` / `sarvam-105b-conversations` | Grounded tutoring, reasoning, and lesson scripting via `api-subscription-key` | `studyflow/llm.py`, `studyflow/config.py` |
+| **Bulbul** | `bulbul:v4-flash` (fallback `bulbul:v3`) | Natural Indian-language narration for Tutor read-aloud & lesson films with SHA-1 local WAV cache (0 credits on replay) | `studyflow/sarvam.py`, `studyflow/lesson/voice.py`, `web/js/core.js` |
+| **Saaras** | `saaras:v4` (`/speech-to-text`) | Code-mixed voice questions in Indian languages & Hinglish | `studyflow/sarvam.py`, `POST /api/sarvam/stt` |
+| **Mayura / Sarvam Translate** | `mayura:v1` / `sarvam-translate:v1` | Formula-preserving translation across 12 languages (masks LaTeX `[[MATH_0]]` so `$F = ma$` stays intact) | `studyflow/sarvam.py`, `POST /api/sarvam/translate` |
+| **Sarvam Prism** | `sarvam-prism` (`POST /v2/systemone`) | Decisions API grounding check to verify whether tutor answers are supported by cited course excerpts | `studyflow/sarvam.py`, `POST /api/sarvam/prism/verify` |
+| **Token Factory** | `POST /v2/chat/completions` | Open-weight LLM fallback chain for reliable bulk & reasoning calls | `studyflow/sarvam.py` |
+| **Document AI** | `POST /doc-ai/v1/job/upload` | Async OCR/parse jobs for scanned Indic textbook PDFs | `studyflow/sarvam.py`, `/api/sarvam/document-ai/*` |
+| **Dictate** | `saaras:v4` transcription + punctuation | Spoken study notes & lecture audio turned into clean punctuated text | `studyflow/sarvam.py`, `POST /api/sarvam/dictate` |
+
+#### Planned Next (Days 3–4)
+- **Voice Agents** — interactive *Oral Quiz & Doubt-Solving Voice Agent* loop (`Saaras` → `Sarvam 105B` → `Bulbul`).
+- **Content Studio** — dubbing & voice-localized summaries for regional Indian-language lecture videos.
+
+### Daily Build Log (Sarvam Year-End Hackathon 2026)
+- **Day 1 (Dec 25):** Initialized **StudyFlow** with MIT attribution, `studyflow/config.py`, `studyflow/llm.py` (`api-subscription-key` support), and `studyflow/sarvam.py` covering all **8 Sarvam AI products** with local caching and fallback chains.
+- **Day 2 (Dec 26 — Checkpoint 2: *It's Alive!*):** Wired Sarvam into `studyflow/api.py` (7 REST routes), `studyflow/lesson/voice.py` (Bulbul narration with local WAV cache & Kokoro-82M fallback), and `web/js/core.js` (browser `speak()` prefers Sarvam Bulbul). Verified live: `mayura:v1` translate, `bulbul:v4-flash` TTS generation, and instant local WAV cache replay.
+
+### Active Sarvam REST Routes (`studyflow/api.py`)
+```
+GET  /api/sarvam/status                  # Provider status, active models & 12 supported languages
+POST /api/sarvam/tts                     # Bulbul TTS narration (returns cached WAV)
+POST /api/sarvam/stt                     # Saaras v4 speech-to-text
+POST /api/sarvam/translate               # Mayura formula-safe translation
+POST /api/sarvam/prism/verify            # Sarvam Prism grounding verification
+POST /api/sarvam/dictate                 # Dictate clean punctuated study notes
+POST /api/sarvam/document-ai/upload      # Document AI PDF parse job creation
+GET  /api/sarvam/document-ai/jobs/{id}   # Document AI job status
+```
+
+### Quick Sarvam Setup
+```bash
+cp .env.example .env
+# Add your Indus dashboard key to SARVAM_API_KEY (and LLM_API_KEY for Sarvam 105B)
+# .env is git-ignored — never commit real keys.
+```
 
 *Open-source attribution: StudyFlow builds on and extends the MIT-licensed open-source Pramana project (Copyright © 2026 Yi Yu). See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).*
-
-*Hackathon workflow & daily update playbook: [docs/HACKATHON_PLAYBOOK.md](docs/HACKATHON_PLAYBOOK.md).*
 
 ---
 
@@ -33,11 +64,6 @@ second it was said. When the material does not cover a question, the tutor says 
 a student needs a concept taught, it generates a short narrated teaching video of it from
 those same pages, slides and lectures.
 
-Built for Track D (Personalized Tutoring & Adaptive Learning) of the Multimodal AI
-Hackathon 2026.
-
-- **Demo film (4:21):** https://youtu.be/63be_42pV3k
-- **Devpost:** https://devpost.com/software/studyflow-v7si9t
 - **Docs:** [architecture](docs/architecture.md) · [grounding](docs/grounding.md) · [learner model](docs/learner-model.md) · [lessons](docs/lessons.md) · [evaluation method](docs/evaluation.md) · [results](docs/results.md)
 
 ## Results at a glance
