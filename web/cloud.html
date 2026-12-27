@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyFlow — Powered by Sarvam AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f4ec;
+      --card: #fffdf8;
+      --ink: #1d1c1a;
+      --muted: #5f5a52;
+      --line: #ded8cc;
+      --accent: #c84b31;
+      --green: #1f6b4f;
+      --green-bg: #dcf0e7;
+      --sans: "Inter Tight", system-ui, -apple-system, sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--ink); color: var(--bg);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+    }
+    .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 12.5px; color: var(--muted); }
+    .pill {
+      font-family: var(--mono); font-size: 12px;
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    }
+    .pill.on { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+    .hero { padding: 28px 0 20px; }
+    .hero h2 { font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; }
+    .hero h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); font-size: 1.12em; }
+    .hero p { color: var(--muted); margin-top: 10px; max-width: 64ch; font-size: 15.5px; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 20px; }
+    .tab {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer;
+      font: 600 13.5px/1 var(--sans); transition: all 0.15s ease;
+    }
+    .tab:hover { border-color: var(--ink); }
+    .tab.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 22px; margin-bottom: 16px;
+    }
+    .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.015em; }
+    .sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+
+    label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, input, select {
+      width: 100%; font: 400 14.5px/1.45 var(--sans); color: var(--ink);
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    }
+    textarea:focus, input:focus, select:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .row > select { width: auto; min-width: 180px; }
+    .btn {
+      font: 600 14px/1 var(--sans); padding: 11px 18px; border-radius: 10px;
+      border: 1px solid var(--ink); background: var(--ink); color: var(--bg);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn.secondary { background: var(--card); color: var(--ink); border-color: var(--line); }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .out {
+      margin-top: 16px; padding: 16px; border-radius: 12px;
+      background: #f2eee3; border: 1px solid var(--line); font-size: 15px; white-space: pre-wrap;
+    }
+    .out.ok { background: var(--green-bg); border-color: #b5dfc9; color: #153f2f; }
+    .out.err { background: #fbe5e1; border-color: #eabcb4; color: #7a2315; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+    .chip {
+      padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+    }
+    .chip b { display: block; font-size: 13.5px; }
+    .chip span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+    footer {
+      margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line);
+      font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+    audio { width: 100%; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="mark">SF</div>
+        <div>
+          <h1>StudyFlow</h1>
+          <p>Sarvam Year-End Hackathon 2026 · Resolution 04: Learn a New Skill</p>
+        </div>
+      </div>
+      <div class="pill" id="statusPill">Checking Sarvam AI…</div>
+    </header>
+
+    <section class="hero">
+      <h2>Ask your textbook <em>in your own language.</em></h2>
+      <p>Source-grounded tutoring, live Hinglish voice doubts, formula-safe translation across 12 Indian languages, and citation verification — powered by 9 Sarvam AI products.</p>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="tutor">Grounded Tutor</button>
+      <button class="tab" data-tab="voice">Voice Agent</button>
+      <button class="tab" data-tab="translate">Translate + Math</button>
+      <button class="tab" data-tab="dictate">Dictate Notes</button>
+      <button class="tab" data-tab="docai">Document AI</button>
+      <button class="tab" data-tab="stack">9 Sarvam Products</button>
+    </div>
+
+    <!-- TUTOR -->
+    <section class="panel active" id="panel-tutor">
+      <div class="card">
+        <h3>Grounded Tutor (Sarvam 105B + Prism + Bulbul)</h3>
+        <p class="sub">Paste any course excerpt, ask a question in 12 Indian languages, verify grounding with Sarvam Prism, and listen with Bulbul v4 Flash.</p>
+        <label>Course excerpt (optional — grounds the answer)</label>
+        <textarea id="tutorContext" rows="3">Newton's second law states that the net force acting on an object equals its mass multiplied by its acceleration: $F = ma$. The SI unit of force is the newton (N), where $1\text{ N} = 1\text{ kg}\cdot\text{m/s}^2$.</textarea>
+        <label>Your question</label>
+        <input id="tutorQ" value="What happens to acceleration if I double the mass at the same force?">
+        <div class="row">
+          <select id="tutorLang"></select>
+          <button class="btn" id="tutorBtn">Ask StudyFlow</button>
+          <button class="btn secondary" id="tutorListenBtn" disabled>Listen (Bulbul)</button>
+        </div>
+        <div id="tutorOut"></div>
+        <audio id="tutorAudio" controls hidden></audio>
+      </div>
+    </section>
+
+    <!-- VOICE AGENT -->
+    <section class="panel" id="panel-voice">
+      <div class="card">
+        <h3>Live Voice Agent (Saaras v4 → Sarvam 105B → Bulbul v4 Flash)</h3>
+        <p class="sub">Record a spoken doubt in Hindi, Hinglish, Marathi, Tamil, or English. StudyFlow transcribes it, answers concisely, and speaks the reply back.</p>
+        <label>Course context (optional)</label>
+        <textarea id="vaContext" rows="2">SI unit of force is newton (N). Force equals mass times acceleration (F = ma).</textarea>
+        <div class="row">
+          <select id="vaLang"></select>
+          <button class="btn accent" id="vaRecBtn">Start Recording</button>
+        </div>
+        <div id="vaOut"></div>
+        <audio id="vaAudio" controls hidden></audio>
+      </div>
+    </section>
+
+    <!-- TRANSLATE -->
+    <section class="panel" id="panel-translate">
+      <div class="card">
+        <h3>Formula-Safe Translation (Mayura v1 / Sarvam Translate)</h3>
+        <p class="sub">Masks LaTeX blocks (<code>[[MATH_0]]</code>) before calling <code>/translate</code> so equations like <code>$F = ma$</code> stay intact across 12 Indian languages.</p>
+        <label>Text to translate</label>
+        <textarea id="trText" rows="3">Newton's second law is $F = ma$, and kinetic energy is $$K = \frac{1}{2}mv^2$$.</textarea>
+        <div class="row">
+          <select id="trLang"></select>
+          <button class="btn" id="trBtn">Translate</button>
+        </div>
+        <div id="trOut"></div>
+      </div>
+    </section>
+
+    <!-- DICTATE -->
+    <section class="panel" id="panel-dictate">
+      <div class="card">
+        <h3>Dictate Study Notes (Saaras v4)</h3>
+        <p class="sub">Record spoken lecture notes and convert them into clean punctuated text.</p>
+        <div class="row">
+          <button class="btn accent" id="dicRecBtn">Record Notes</button>
+        </div>
+        <div id="dicOut"></div>
+      </div>
+    </section>
+
+    <!-- DOC AI -->
+    <section class="panel" id="panel-docai">
+      <div class="card">
+        <h3>Document AI (Sarvam Vision · <code>/doc-ai/v1</code>)</h3>
+        <p class="sub">Create an async OCR / parse job for scanned Indic textbook PDFs and poll its status.</p>
+        <label>Filename</label>
+        <input id="docName" value="physics-chapter-05.pdf">
+        <div class="row">
+          <button class="btn" id="docCreateBtn">Create Parse Job</button>
+        </div>
+        <div id="docOut"></div>
+      </div>
+    </section>
+
+    <!-- STACK -->
+    <section class="panel" id="panel-stack">
+      <div class="card">
+        <h3>9 Connected Sarvam AI Products</h3>
+        <p class="sub">Live model routing reported directly by <code>GET /api/sarvam/status</code>.</p>
+        <div class="grid" id="stackGrid"></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Built by <strong>Omkar Patil</strong> (Omkarop0808) · MIT License (with Pramana attribution)</span>
+      <a href="https://github.com/Omkarop0808/StudyFlow" target="_blank" rel="noopener">github.com/Omkarop0808/StudyFlow →</a>
+    </footer>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let lastTutorAnswer = "";
+
+  // Tabs
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("panel-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  function showOut(el, text, cls = "") {
+    el.className = "out " + cls;
+    el.textContent = text;
+  }
+
+  // Load Sarvam status & languages
+  fetch("/api/sarvam/status").then((r) => r.json()).then((info) => {
+    const pill = $("statusPill");
+    pill.textContent = info.configured ? "Sarvam AI Live · 9 Products" : "Add SARVAM_API_KEY in env";
+    pill.classList.toggle("on", !!info.configured);
+
+    const langSelects = [$("tutorLang"), $("vaLang"), $("trLang")];
+    langSelects.forEach((sel, idx) => {
+      sel.innerHTML = info.languages.map((l) =>
+        `<option value="${l.id}" ${(idx === 2 && l.id === "hi") ? "selected" : ""}>${l.label} (${l.native})</option>`
+      ).join("");
+    });
+
+    const labels = {
+      llm: "Sarvam 105B (LLM)",
+      tts: "Bulbul (TTS)",
+      stt: "Saaras (STT)",
+      translate: "Mayura / Translate",
+      prism: "Sarvam Prism (Verify)",
+      document_ai: "Document AI (OCR)",
+      token_factory: "Token Factory",
+      dictate: "Dictate (Notes)",
+      voice_agent: "Voice Agents (Loop)",
+    };
+    $("stackGrid").innerHTML = Object.entries(info.models).map(([k, v]) =>
+      `<div class="chip"><b>${labels[k] || k}</b><span>${v}</span></div>`
+    ).join("");
+  }).catch(() => {});
+
+  // Tutor
+  $("tutorBtn").addEventListener("click", async () => {
+    const btn = $("tutorBtn");
+    btn.disabled = true;
+    showOut($("tutorOut"), "Thinking with Sarvam 105B…");
+    try {
+      const res = await fetch("/api/sarvam/tutor", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          question: $("tutorQ").value,
+          context: $("tutorContext").value,
+          language: $("tutorLang").value,
+          verify_with_prism: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Request failed");
+      lastTutorAnswer = data.answer;
+      $("tutorListenBtn").disabled = false;
+      const prismText = data.prism ? `\n\n[Sarvam Prism] decision=${data.prism.decision || "ok"}` : "";
+      showOut($("tutorOut"), `${data.answer}${prismText}`, "ok");
+    } catch (err) {
+      showOut($("tutorOut"), err.message, "err");
+    }
+    btn.disabled = false;
+  });
+
+  $("tutorListenBtn").addEventListener("click", async () => {
+    if (!lastTutorAnswer) return;
+    const btn = $("tutorListenBtn");
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/sarvam/tts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: lastTutorAnswer, language: $("tutorLang").value }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || "TTS failed");
+      const blob = await res.blob();
+      const audio = $("tutorAudio");
+      audio.src = URL.createObjectURL(blob);
+      audio.hidden = false;
+      audio.play();
+    } catch (err) {
+      showOut($("tutorOut"), err.message, "err");
+    }
+    btn.disabled = false;
+  });
+
+  // Translate
+  $("trBtn").addEventListener("click", async () => {
+    const btn = $("trBtn");
+    btn.disabled = true;
+    showOut($("trOut"), "Translating with Mayura v1 (preserving LaTeX)…");
+    try {
+      const res = await fetch("/api/sarvam/translate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: $("trText").value, target_language: $("trLang").value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Translate failed");
+      showOut($("trOut"), `${data.translated_text}\n\nmodel: ${data.model} → ${data.target_language_code}`, "ok");
+    } catch (err) {
+      showOut($("trOut"), err.message, "err");
+    }
+    btn.disabled = false;
+  });
+
+  // Reusable recorder helper
+  function bindRecorder(btnId, outId, endpoint, extraFields) {
+    let rec = null, chunks = [];
+    const btn = $(btnId);
+    const defaultLabel = btn.textContent;
+    btn.addEventListener("click", async () => {
+      if (rec && rec.state === "recording") {
+        rec.stop();
+        btn.textContent = defaultLabel;
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        rec = new MediaRecorder(stream);
+        rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const form = new FormData();
+          form.append("file", new Blob(chunks, { type: "audio/webm" }), "audio.webm");
+          extraFields().forEach(([k, v]) => form.append(k, v));
+          showOut($(outId), "Processing with Sarvam AI…");
+          try {
+            const res = await fetch(endpoint, { method: "POST", body: form });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Audio request failed");
+            if (data.audio_base64) {
+              const audio = $("vaAudio");
+              audio.src = `data:${data.audio_mime || "audio/wav"};base64,${data.audio_base64}`;
+              audio.hidden = false;
+              audio.play();
+              showOut($(outId), `You said: "${data.transcript}"\n\nStudyFlow: ${data.answer}`, "ok");
+            } else {
+              showOut($(outId), data.notes || data.transcript, "ok");
+            }
+          } catch (err) {
+            showOut($(outId), err.message, "err");
+          }
+        };
+        rec.start();
+        btn.textContent = "Stop & Send";
+        showOut($(outId), "Listening… click Stop & Send when done.");
+      } catch (err) {
+        showOut($(outId), "Microphone error: " + err.message, "err");
+      }
+    });
+  }
+
+  bindRecorder("vaRecBtn", "vaOut", "/api/sarvam/voice-agent/turn", () => [
+    ["language", $("vaLang").value],
+    ["course_context", $("vaContext").value],
+  ]);
+  bindRecorder("dicRecBtn", "dicOut", "/api/sarvam/dictate", () => [["language_code", "unknown"]]);
+
+  // Document AI
+  $("docCreateBtn").addEventListener("click", async () => {
+    const btn = $("docCreateBtn");
+    btn.disabled = true;
+    showOut($("docOut"), "Creating Document AI parse job…");
+    try {
+      const res = await fetch("/api/sarvam/document-ai/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ filename: $("docName").value, content_type: "application/pdf" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Document AI error");
+      showOut($("docOut"), JSON.stringify(data, null, 2), "ok");
+    } catch (err) {
+      showOut($("docOut"), err.message, "err");
+    }
+    btn.disabled = false;
+  });
+</script>
+</body>
+</html>
