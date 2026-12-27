@@ -138,6 +138,22 @@ def sarvam_document_ai_status(job_id: str) -> dict:
     return sarvam.document_ai_job_status(job_id)
 
 
+@app.post("/api/sarvam/voice-agent/turn")
+async def sarvam_voice_agent_turn(
+    file: UploadFile = File(...),
+    language: str = Form("en"),
+    course_context: str = Form(""),
+) -> dict:
+    audio_bytes = await file.read()
+    return sarvam.voice_agent_turn(
+        audio_bytes,
+        filename=file.filename or "turn.webm",
+        content_type=file.content_type or "audio/webm",
+        language=language,
+        course_context=course_context,
+    )
+
+
 # ---- course ---------------------------------------------------------------------------------
 
 @app.get("/api/courses")

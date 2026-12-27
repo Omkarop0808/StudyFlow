@@ -72,6 +72,7 @@ def status() -> dict[str, Any]:
             "document_ai": "doc-ai/v1",
             "token_factory": "v2/chat/completions",
             "dictate": settings.sarvam_stt_model,
+            "voice_agent": f"{settings.sarvam_stt_model}->{settings.sarvam_chat_model}->{settings.sarvam_tts_model}",
         },
         "languages": [
             {"id": code, "label": info["label"], "native": info["native"], "bcp47": info["bcp47"]}
@@ -412,4 +413,55 @@ def dictate_notes(
     if cleaned and cleaned[-1] not in ".?!।":
         cleaned += "."
     return {**result, "notes": cleaned, "feature": "dictate"}
+
+
+def voice_agent_turn(
+    audio_bytes: bytes,
+    filename: str = "turn.webm",
+    content_type: str = "audio/webm",
+    language: str = "en",
+    course_context: str = "",
+) -> dict[str, Any]:
+    """One interactive Voice Agent tutoring turn:
+    Saaras STT -> Sarvam 105B concise reply -> Bulbul TTS WAV audio (base64).
+    """
+    heard = stt(
+        audio_bytes,
+        filename=filename,
+        content_type=content_type,
+        language_code=language_bcp47(language) if language != "hinglish" else "unknown",
+        mode="transcribe",
+    )
+    transcript = heard["transcript"]
+    if not transcript:
+        raise SarvamError("no speech detected in audio turn")
+
+    lang_label = language_prompt(language)
+    system = (
+        f"You are StudyFlow's live oral-quiz and doubt-solving voice tutor. "
+        f"Answer clearly in 2 short spoken sentences in {lang_label}. "
+        f"Stay strictly grounded in the course excerpt when provided."
+    )
+    user_msg = (
+        f"Course excerpt:\n{course_context[:1800]}\n\nStudent said: {transcript}"
+        if course_context.strip()
+        else f"Student said: {transcript}"
+    )
+    reply = token_factory_chat(
+        [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
+        model=settings.sarvam_chat_model,
+        temperature=0.2,
+        max_tokens=220,
+    )
+    answer = reply["text"].strip()
+    audio_wav = tts(answer, language=language)
+    return {
+        "transcript": transcript,
+        "answer": answer,
+        "language": language,
+        "audio_base64": base64.b64encode(audio_wav).decode("ascii"),
+        "audio_mime": "audio/wav",
+        "pipeline": ["saaras:v4", settings.sarvam_chat_model, settings.sarvam_tts_model],
+        "feature": "voice_agent",
+    }
 
