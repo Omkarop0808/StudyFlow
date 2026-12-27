@@ -116,8 +116,14 @@ def clean_for_speech(text: str) -> str:
 
 
 def tts_cache_path(text: str, target_language: str, speaker: str, model: str) -> Path:
+    import tempfile
+
     cache_dir = settings.data_dir / "tts_cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        cache_dir = Path(tempfile.gettempdir()) / "studyflow_tts_cache"
+        cache_dir.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha1(f"{model}|{speaker}|{target_language}|{text}".encode("utf-8")).hexdigest()[:16]
     return cache_dir / f"sarvam_{digest}.wav"
 
